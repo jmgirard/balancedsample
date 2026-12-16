@@ -23,7 +23,7 @@ knitr::opts_chunk$set(
 
 balancedsample makes training/testing splits and cross-validation folds that are similar on several variables at once. The results are [rsample](https://rsample.tidymodels.org) objects, so you can use them with tune and the rest of tidymodels.
 
-rsample can stratify on one variable. If you need folds that match on age, income, and diagnosis together, rsample cannot do that. Folds that differ by chance on such variables make performance estimates depend on which folds were drawn (Moreno-Torres et al., 2012). Balanced folds give steadier estimates. In simulations they were also a little more accurate for AUC with small folds and rare events, and about as accurate otherwise. This matters most in small data and for rare levels.
+rsample can stratify on one variable. If you need folds that match on age, income, and diagnosis together, rsample cannot do that. Folds that differ by chance on such variables make performance estimates depend on which folds were drawn (Moreno-Torres et al., 2012). Balanced folds give steadier estimates. In simulations, they were also a little more accurate than random folds for AUC in small samples, but no more accurate than stratifying on the outcome alone, and about as accurate as random folds for other metrics. This matters most in small data and for rare levels.
 
 balancedsample fills this gap with four methods:
 
@@ -57,14 +57,14 @@ library(balancedsample)
 head(sim_patients)
 ```
 
-`balanced_vfold_cv()` makes folds that are similar on the columns in `balance`. Categorical columns in `exact` are stratified exactly: in each fold, the count of each level combination is as close to its proportional share as whole rows allow.
+`balanced_vfold_cv()` makes folds that are similar on the columns in `balance`. Categorical columns in `exact` are stratified exactly: in each fold, the count of each level combination is as close to its proportional share as whole rows allow. The outcome goes in too, as it would in `strata`: a numeric outcome in `balance`, as here, and a class outcome in `exact`.
 
 ```{r folds}
 set.seed(2026)
 folds <- balanced_vfold_cv(
   sim_patients,
   v = 5,
-  balance = c(age, income, diagnosis),
+  balance = c(age, income, diagnosis, outcome),
   exact = site
 )
 folds
@@ -76,7 +76,7 @@ folds
 balance_check(folds)
 
 random_folds <- rsample::vfold_cv(sim_patients, v = 5)
-balance_check(random_folds, age, income, diagnosis, site)
+balance_check(random_folds, age, income, diagnosis, site, outcome)
 ```
 
 The folds work with tune. Attach balancedsample with `library()` first, because tune finds the function that made the folds by its name.
@@ -91,8 +91,16 @@ library(nestedtune)
 
 nested <- nested_resamples(
   sim_patients,
-  outside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site),
-  inside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site)
+  outside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  ),
+  inside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  )
 )
 ```
 
