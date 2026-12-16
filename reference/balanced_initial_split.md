@@ -60,9 +60,11 @@ balanced_initial_split(
   categories. Put continuous columns in `balance`, or use
   [`cut()`](https://rdrr.io/r/base/cut.html) to make a factor if you
   need exact counts within ranges. A stratum whose share of the smallest
-  set is under one row (or group) can be missing from some sets. If more
-  than half of the strata are missing from at least one set, you get a
-  warning.
+  set is under one row (or group) can be missing from some sets. If any
+  stratum is missing from at least one set, you get a warning. With a
+  class outcome in `exact`, this is the warning that some sets have no
+  rows of a class, so metrics such as ROC AUC can't be computed for
+  them.
 
 - group:
 
@@ -102,7 +104,7 @@ The methods, options, and group handling are the same as for
 With `method = "twinning"`, the split uses
 [`twinning::twin()`](https://rdrr.io/pkg/twinning/man/twin.html), and
 the options are `leaf_size` only. Strata with fewer than `2 * r` rows
-(or groups) are split at random.
+(or groups) are split at random, with a warning.
 
 If a workflow has a postprocessor that must be trained,
 [`tune::last_fit()`](https://tune.tidymodels.org/reference/last_fit.html)

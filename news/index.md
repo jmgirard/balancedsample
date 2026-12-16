@@ -16,8 +16,9 @@
   of that set’s actual size, rounded up or down. `group` keeps the rows
   of a group in the same set; then the proportions and the exact counts
   are numbers of groups, and `exact` columns must be constant within
-  each group. If more than half of the `exact` strata are missing from
-  at least one set, you get a warning. `balance` takes numeric, logical,
+  each group. If any `exact` stratum is missing from at least one set,
+  you get a warning; with a class outcome in `exact`, that means some
+  sets have no rows of a class. `balance` takes numeric, logical,
   character, factor, `Date`, `POSIXct`, and `difftime` columns. Printed
   splits and folds show the method and the columns.
 
@@ -40,10 +41,17 @@
 
 - With `method = "twinning"`, only some proportions are allowed (for
   example, `2 / 3` but not `0.67`), and small strata are split at
-  random. See
+  random, with a warning that says how many rows were. Without `group`,
+  twinning also warns when rows are exact copies of each other on the
+  `balance` columns, since it would send the copies to different sets.
+  See
   [`?balanced_initial_split`](https://jmgirard.github.io/balancedsample/reference/balanced_initial_split.md)
   and
   [`?balanced_initial_validation_split`](https://jmgirard.github.io/balancedsample/reference/balanced_initial_validation_split.md).
+
+- With `method = "interaction"`, you get a warning when more than half
+  of the rows are in pooled cells, because the split is then close to
+  random on the `balance` columns.
 
 - [`balance_check()`](https://jmgirard.github.io/balancedsample/reference/balance_check.md)
   reports standardized mean differences and the energy distance of

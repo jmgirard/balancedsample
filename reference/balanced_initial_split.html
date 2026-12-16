@@ -100,9 +100,10 @@ rsample, but it takes several columns and its counts are exact. Numeric
 columns with whole-number values are treated as categories. Put
 continuous columns in <code>balance</code>, or use <code><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut()</a></code> to make a factor if you
 need exact counts within ranges. A stratum whose share of the smallest
-set is under one row (or group) can be missing from some sets. If more
-than half of the strata are missing from at least one set, you get a
-warning.</p></dd>
+set is under one row (or group) can be missing from some sets. If any
+stratum is missing from at least one set, you get a warning. With a class
+outcome in <code>exact</code>, this is the warning that some sets have no rows of a
+class, so metrics such as ROC AUC can't be computed for them.</p></dd>
 
 
 <dt id="arg-group">group<a class="anchor" aria-label="anchor" href="#arg-group"></a></dt>
@@ -140,7 +141,7 @@ column must not have missing values either way.</p></dd>
     <p>The methods, options, and group handling are the same as for
 <code><a href="balanced_vfold_cv.html">balanced_vfold_cv()</a></code>. With <code>method = "twinning"</code>, the split uses
 <code><a href="https://rdrr.io/pkg/twinning/man/twin.html" class="external-link">twinning::twin()</a></code>, and the options are <code>leaf_size</code> only. Strata with
-fewer than <code>2 * r</code> rows (or groups) are split at random.</p>
+fewer than <code>2 * r</code> rows (or groups) are split at random, with a warning.</p>
 <p>If a workflow has a postprocessor that must be trained, <code><a href="https://tune.tidymodels.org/reference/last_fit.html" class="external-link">tune::last_fit()</a></code>
 splits the training set again with <code>balanced_initial_split()</code>, using the
 same arguments.</p>

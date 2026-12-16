@@ -353,6 +353,8 @@ folds_na <- balanced_vfold_cv(
   exact = c(diagnosis, site),
   na = "include"
 )
+#> Warning in balanced_vfold_cv(d_na, v = 10, balance = c(age, income), exact = c(diagnosis, : 3 of 12 `exact` strata are missing from at least one set.
+#> ℹ A stratum with at least 10 rows is in every set.
 ```
 
 Each column type is handled in its own way:
@@ -650,6 +652,17 @@ by_method <- lapply(methods, function(m) {
     mean_energy = mean(s$energy)
   )
 })
+#> Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : Twinning placed 40 of 300 rows at random, in `exact` strata with fewer than
+#> 20 rows.
+#> ℹ Those rows keep their exact counts but are not balanced on the `balance`
+#>   columns.
+#> ℹ Use fewer `exact` columns, fewer sets, or another method.
+#> Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : 300 of 300 rows were in crossed cells with under 10% of the rows, and were
+#> pooled.
+#> ℹ Pooled rows are placed at random within their `exact` strata, so the split
+#>   is close to random on the `balance` columns.
+#> ℹ Use fewer `balance` columns, or fewer bins with `options = list(n_bins =
+#>   2)`.
 by_method <- do.call(rbind, by_method)
 shown <- by_method
 shown[-1] <- round(shown[-1], 3)

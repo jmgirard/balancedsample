@@ -64,9 +64,11 @@ balanced_initial_validation_split(
   categories. Put continuous columns in `balance`, or use
   [`cut()`](https://rdrr.io/r/base/cut.html) to make a factor if you
   need exact counts within ranges. A stratum whose share of the smallest
-  set is under one row (or group) can be missing from some sets. If more
-  than half of the strata are missing from at least one set, you get a
-  warning.
+  set is under one row (or group) can be missing from some sets. If any
+  stratum is missing from at least one set, you get a warning. With a
+  class outcome in `exact`, this is the warning that some sets have no
+  rows of a class, so metrics such as ROC AUC can't be computed for
+  them.
 
 - group:
 
@@ -113,7 +115,7 @@ with
 [`twinning::multiplet()`](https://rdrr.io/pkg/twinning/man/multiplet.html),
 and each set gets a whole number of parts. `strategy` 2 needs `m` to be
 a power of 2. Strata with fewer than `2 * m` rows (or groups) are split
-at random.
+at random, with a warning.
 
 ## Use with tune
 
