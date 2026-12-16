@@ -128,13 +128,14 @@ cross-validation estimate comes from the sample itself, not from the
 folds (see the simulation below). In <a href="https://www.ijcai.org/Proceedings/95-2/Papers/016.pdf" class="external-link">Kohavi’s
 (1995)</a> tests, folds stratified on the outcome class gave estimates
 with slightly less bias and variance than plain random folds. Folds that
-also matched on the predictors gave less biased estimates in some
-earlier tests (<a href="https://doi.org/10.1080/095281300146272" class="external-link">Zeng
-and Martinez, 2000</a>; <a href="https://doi.org/10.1016/S0004-3702%2899%2900094-6" class="external-link">Diamantidis et
-al., 2000</a>). For a training/testing split, sets that each look like
-the whole data made poor test results less likely than random splits did
-(<a href="https://doi.org/10.1080/00401706.2021.1921037" class="external-link">Joseph and
-Vakayil, 2022</a>).</p>
+also matched on the predictors were reported to give less pessimistic
+estimates (<a href="https://doi.org/10.1080/095281300146272" class="external-link">Zeng and
+Martinez, 2000</a>; <a href="https://doi.org/10.1016/S0004-3702%2899%2900094-6" class="external-link">Diamantidis et
+al., 2000</a>), but those estimates were compared with each other, not
+with how the model did on new data. For a training/testing split, sets
+that each look like the whole data made poor test results less likely
+than random splits did (<a href="https://doi.org/10.1080/00401706.2021.1921037" class="external-link">Joseph and Vakayil,
+2022</a>).</p>
 <p>The gains are largest when the sets are small and, for a yes/no
 outcome, when each set has few events. <code><a href="../reference/balance_check.html">balance_check()</a></code>
 doesn’t tell you how much balancing will gain. It shows how balanced the
@@ -147,17 +148,21 @@ balanced folds gave an estimate as steady as the average over 1.8 to 4.2
 sets of random folds with about 5 rows per fold, 1.2 to 11 with 10 rows
 per fold (the high end with 5% events, under 1 event per fold), 1.0 to
 3.1 with 30 rows per fold, and about 1 (no gain) with 100 rows per fold.
-The typical error against the model fit to all the data was at most
-about 9% smaller, for AUC with folds of 30 rows or fewer, and within 2%
-for the Brier score and RMSE. So balancing is worth most with small
-folds and rare events, and with folds of 100 rows or more it changes
-little. Balancing with 5 folds instead of 10 brought no extra gain. For
-a single 80/20 split, fixing the outcome’s count in the test set (the
-outcome in <code>exact</code>) made the error of the Brier score 13% to
-51% smaller with 5% or 20% events, and the error of AUC a little smaller
-(by a median 4%, with up to 300 rows). Using cross-validation instead of
-a single split mattered more than how the split was made: a single split
-had a median 1.8 times the error of 10-fold cross-validation.</p>
+For AUC with 10 rows per fold or fewer, the typical error against the
+model fit to all the data was 2% to 8% smaller than with random folds.
+Stratifying on the outcome alone made it 6% to 12% smaller, so this gain
+came from the outcome’s exact counts, not from balancing the predictors.
+For the Brier score and RMSE, the typical error was within 2% of random
+folds’. So balancing is worth most with small folds and rare events, and
+with folds of 100 rows or more it changes little. Balancing with 5 folds
+instead of 10 brought no extra gain. For a single 80/20 split, fixing
+the outcome’s count in the test set (the outcome in <code>exact</code>)
+made the typical error of the Brier score a median 35% smaller with 5%
+events and 27% smaller with 20% events. With up to 300 rows, it made the
+typical error of AUC smaller in half of the settings, by a median 5.5%,
+and made little difference in the rest. For comparison, a single split
+had a median 1.9 times the typical error of 10-fold cross-validation
+made the same way.</p>
 <p>Balanced folds also differ less from each other, so the standard
 error that tune reports for a metric tends to be smaller. That standard
 error is a rough guide at best, because the folds share training rows
@@ -210,26 +215,26 @@ variables checked. Here are ordinary folds from rsample, stratified on
 diagnosis. For these, you list the columns to check:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">random_folds</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rsample.tidymodels.org/reference/vfold_cv.html" class="external-link">vfold_cv</a></span><span class="op">(</span><span class="va">d</span>, v <span class="op">=</span> <span class="fl">10</span>, strata <span class="op">=</span> <span class="va">diagnosis</span><span class="op">)</span></span>
-<span><span class="va">random_check</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">random_folds</span>, <span class="va">age</span>, <span class="va">income</span>, <span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span></span>
+<span><span class="va">random_check</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">random_folds</span>, <span class="va">age</span>, <span class="va">income</span>, <span class="va">diagnosis</span>, <span class="va">site</span>, <span class="va">outcome</span><span class="op">)</span></span>
 <span><span class="va">random_check</span></span>
-<span><span class="co">#&gt; # Balance check: 10 splits, 4 variables</span></span>
+<span><span class="co">#&gt; # Balance check: 10 splits, 5 variables</span></span>
 <span><span class="co">#&gt; # 1 of 10 splits has a variable with |SMD| above chance (95%),</span></span>
-<span><span class="co">#&gt; # mean ratio to chance 0.672, mean energy distance 0.0945</span></span>
+<span><span class="co">#&gt; # mean ratio to chance 0.738, mean energy distance 0.106</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; id      max |SMD|  variable  mean |SMD|  vs chance  over chance  energy</span></span>
-<span><span class="co">#&gt; Fold01      0.41   income        0.198       1.09           1/4  0.137</span></span>
-<span><span class="co">#&gt; Fold02      0.282  income        0.101       0.552          0/4  0.0658</span></span>
-<span><span class="co">#&gt; Fold03      0.158  site: A       0.0704      0.385          0/4  0.0619</span></span>
-<span><span class="co">#&gt; Fold04      0.24   site: B       0.101       0.551          0/4  0.0826</span></span>
-<span><span class="co">#&gt; Fold05      0.201  age           0.132       0.673          0/4  0.0897</span></span>
-<span><span class="co">#&gt; Fold06      0.175  site: A       0.0951      0.485          0/4  0.0772</span></span>
-<span><span class="co">#&gt; Fold07      0.22   site: B       0.0885      0.453          0/4  0.097</span></span>
-<span><span class="co">#&gt; Fold08      0.372  site: C       0.182       0.932          0/4  0.129</span></span>
-<span><span class="co">#&gt; Fold09      0.405  site: B       0.233       1.19           0/4  0.142</span></span>
-<span><span class="co">#&gt; Fold10      0.163  age           0.0817      0.418          0/4  0.0639</span></span>
+<span><span class="co">#&gt; Fold01      0.41   income        0.216       1.22           1/5  0.161</span></span>
+<span><span class="co">#&gt; Fold02      0.282  income        0.1         0.566          0/5  0.0763</span></span>
+<span><span class="co">#&gt; Fold03      0.217  outcome       0.0997      0.563          0/5  0.0793</span></span>
+<span><span class="co">#&gt; Fold04      0.24   site: B       0.0864      0.488          0/5  0.0861</span></span>
+<span><span class="co">#&gt; Fold05      0.225  outcome       0.15        0.805          0/5  0.0966</span></span>
+<span><span class="co">#&gt; Fold06      0.175  site: A       0.0844      0.452          0/5  0.089</span></span>
+<span><span class="co">#&gt; Fold07      0.22   site: B       0.108       0.569          0/5  0.11</span></span>
+<span><span class="co">#&gt; Fold08      0.372  site: C       0.197       1.04           0/5  0.142</span></span>
+<span><span class="co">#&gt; Fold09      0.405  site: B       0.24        1.27           0/5  0.152</span></span>
+<span><span class="co">#&gt; Fold10      0.163  age           0.0768      0.407          0/5  0.068</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # summary() gives this table as a tibble, and tibble::as_tibble() gives</span></span>
-<span><span class="co">#&gt; # all 170 rows.</span></span></code></pre></div>
+<span><span class="co">#&gt; # all 200 rows.</span></span></code></pre></div>
 <p>And here are balanced folds. <code>balance</code> lists the columns
 to make similar, and <code>exact</code> takes the place of
 <code>strata</code>. The next section explains both. Balanced folds
@@ -239,45 +244,46 @@ list:</p>
 <code class="sourceCode R"><span><span class="va">folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
 <span>  <span class="va">d</span>,</span>
 <span>  v <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
 <span>  exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">balanced_check</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">folds</span><span class="op">)</span></span>
 <span><span class="va">balanced_check</span></span>
-<span><span class="co">#&gt; # Balance check: 10 splits, 4 variables</span></span>
+<span><span class="co">#&gt; # Balance check: 10 splits, 5 variables</span></span>
 <span><span class="co">#&gt; # 0 of 10 splits have a variable with |SMD| above chance (95%),</span></span>
-<span><span class="co">#&gt; # mean ratio to chance 0.177, mean energy distance 0.0502</span></span>
+<span><span class="co">#&gt; # mean ratio to chance 0.158, mean energy distance 0.0585</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; id      max |SMD|  variable           mean |SMD|  vs chance  over chance</span></span>
-<span><span class="co">#&gt; Fold01     0.104   diagnosis: severe      0.0414      0.21           0/4</span></span>
-<span><span class="co">#&gt; Fold02     0.0545  site: A                0.0235      0.119          0/4</span></span>
-<span><span class="co">#&gt; Fold03     0.0496  site: B                0.0222      0.113          0/4</span></span>
-<span><span class="co">#&gt; Fold04     0.104   diagnosis: severe      0.0444      0.225          0/4</span></span>
-<span><span class="co">#&gt; Fold05     0.0496  site: B                0.0215      0.109          0/4</span></span>
-<span><span class="co">#&gt; Fold06     0.0496  site: B                0.0221      0.112          0/4</span></span>
-<span><span class="co">#&gt; Fold07     0.115   diagnosis: severe      0.0588      0.298          0/4</span></span>
-<span><span class="co">#&gt; Fold08     0.0496  site: B                0.0252      0.128          0/4</span></span>
-<span><span class="co">#&gt; Fold09     0.0496  site: B                0.0266      0.135          0/4</span></span>
-<span><span class="co">#&gt; Fold10     0.134   site: C                0.0636      0.322          0/4</span></span>
+<span><span class="co">#&gt; Fold01     0.104   diagnosis: severe      0.0339      0.181          0/5</span></span>
+<span><span class="co">#&gt; Fold02     0.0545  site: A                0.0215      0.114          0/5</span></span>
+<span><span class="co">#&gt; Fold03     0.0496  site: B                0.0189      0.101          0/5</span></span>
+<span><span class="co">#&gt; Fold04     0.104   diagnosis: severe      0.0369      0.196          0/5</span></span>
+<span><span class="co">#&gt; Fold05     0.0496  site: B                0.0191      0.102          0/5</span></span>
+<span><span class="co">#&gt; Fold06     0.0496  site: B                0.0197      0.105          0/5</span></span>
+<span><span class="co">#&gt; Fold07     0.115   diagnosis: severe      0.0475      0.253          0/5</span></span>
+<span><span class="co">#&gt; Fold08     0.0496  site: B                0.022       0.117          0/5</span></span>
+<span><span class="co">#&gt; Fold09     0.0496  site: B                0.0239      0.127          0/5</span></span>
+<span><span class="co">#&gt; Fold10     0.134   site: C                0.0539      0.287          0/5</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # Not shown for lack of width: energy.</span></span>
 <span><span class="co">#&gt; # summary() gives this table as a tibble, and tibble::as_tibble() gives</span></span>
-<span><span class="co">#&gt; # all 170 rows.</span></span></code></pre></div>
+<span><span class="co">#&gt; # all 200 rows.</span></span></code></pre></div>
 <p>The largest absolute SMD in any fold fell from 0.41 to 0.13, the mean
-absolute SMD over folds fell from 0.128 to 0.035, the mean ratio to
-chance fell from 0.67 (under 1 already, because these folds are
-stratified on diagnosis) to 0.18, and the mean energy distance fell from
-0.095 to 0.05. With <code>by = "variable"</code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>
-shows where what is left comes from:</p>
+absolute SMD over folds fell from 0.136 to 0.03, the mean ratio to
+chance fell from 0.74 (under 1 already, because these folds are
+stratified on diagnosis) to 0.16, and the mean energy distance fell from
+0.106 to 0.058. With <code>by = "variable"</code>,
+<code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> shows where what is left comes from:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">balanced_check</span>, by <span class="op">=</span> <span class="st">"variable"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 4 × 8</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 8</span></span></span>
 <span><span class="co">#&gt;   variable  median_abs_smd max_abs_smd level id    n_over n_splits chance_q95</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>    <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> age              0.001<span style="text-decoration: underline;">94</span>     0.009<span style="text-decoration: underline;">06</span> <span style="color: #BB0000;">NA</span>    Fold…      0       10      0.360</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> income           0.003<span style="text-decoration: underline;">90</span>     0.014<span style="text-decoration: underline;">7</span>  <span style="color: #BB0000;">NA</span>    Fold…      0       10      0.399</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> diagnosis        0.049<span style="text-decoration: underline;">0</span>      0.115   seve… Fold…      0       10      0.435</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> site             0.049<span style="text-decoration: underline;">6</span>      0.134   C     Fold…      0       10      0.482</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> age              0.003<span style="text-decoration: underline;">12</span>     0.015<span style="text-decoration: underline;">0</span>  <span style="color: #BB0000;">NA</span>    Fold…      0       10      0.360</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> income           0.003<span style="text-decoration: underline;">95</span>     0.021<span style="text-decoration: underline;">8</span>  <span style="color: #BB0000;">NA</span>    Fold…      0       10      0.399</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> outcome          0.004<span style="text-decoration: underline;">25</span>     0.007<span style="text-decoration: underline;">98</span> <span style="color: #BB0000;">NA</span>    Fold…      0       10      0.394</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> diagnosis        0.049<span style="text-decoration: underline;">0</span>      0.115   seve… Fold…      0       10      0.435</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> site             0.049<span style="text-decoration: underline;">6</span>      0.134   C     Fold…      0       10      0.482</span></span></code></pre></div>
 <p>It is mostly in the category proportions of the <code>exact</code>
 columns. The counts are rounded for each combination of diagnosis and
 site, not for each level on its own. So a level’s total in a fold can be
@@ -326,28 +332,29 @@ makes ranges with about the same number of rows, and
 <code><a href="https://dplyr.tidyverse.org/reference/ntile.html" class="external-link">dplyr::ntile()</a></code> also works: it returns whole numbers, which
 <code>exact</code> treats as categories.</p>
 <p>What about the outcome? In rsample, <code>strata</code> is usually
-the outcome, so that every set has a similar mix of outcomes. You can do
-the same here. A numeric outcome can go in <code>balance</code>, next to
-the predictors, and a class outcome can go in <code>exact</code> if the
-class counts matter and every class has enough rows for every set. The
-outcome is used only to assign rows to sets, as with
-<code>strata</code>. With <code>method = "twinning"</code>, though,
-leave the outcome out of both. Twinning puts rows that are close on
-every column into different sets. With the outcome among those columns,
-each held-out row then has a training row much like it, outcome
-included. Models that predict from nearby rows, such as k-nearest
-neighbours, SVMs, and random forests, then score better than they will
-on new data. In simulations with 300 rows and 10 folds, a class outcome
-in <code>exact</code> raised the AUC of these models by about 0.01 to
-0.04 over random folds, above their true AUC. anticlust doesn’t pair
-rows like this: with it, the outcome changed the AUC by less than 0.005.
-This assumes you have the outcome when you make the split. If the
-evaluation must hold out whole time periods or whole sites, split by
-those instead: put the site in <code>group</code>, or use rsample’s
-time-based splits. In this article, the outcome is left out. It depends
-on age, income, and diagnosis, so balancing those also balances the part
-of the outcome they explain. The rest is random noise, so the outcome
-itself can still differ between the sets.</p>
+the outcome, so that every set has a similar mix of outcomes. Do the
+same here, with one exception below. A class outcome goes in
+<code>exact</code>, so that every set gets its share of each class. If a
+class has fewer rows than there are sets, some sets still go without it,
+and you get a warning. A numeric outcome goes in <code>balance</code>,
+next to the predictors, as in this article, or in <code>exact</code> as
+ranges made with <code><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut()</a></code>; in simulations, the two did about
+equally well. Leaving the outcome out made AUC estimates less accurate
+in small samples. The outcome is used only to assign rows to sets, as
+with <code>strata</code>. The exception is
+<code>method = "twinning"</code>: leave the outcome out of both
+arguments. Twinning puts rows that are close on every column into
+different sets. With the outcome among those columns, each held-out row
+then has a training row much like it, outcome included. Models that
+predict from nearby rows, such as k-nearest neighbours, SVMs, and random
+forests, then score better than they will on new data. In simulations
+with 300 rows and 10 folds, a class outcome in <code>exact</code> raised
+the AUC of these models by about 0.01 to 0.04 over random folds, above
+their true AUC. anticlust doesn’t pair rows like this: with it, the
+outcome changed the AUC by less than 0.005. This assumes you have the
+outcome when you make the split. If the evaluation must hold out whole
+time periods or whole sites, split by those instead: put the site in
+<code>group</code>, or use rsample’s time-based splits.</p>
 <p>Each column you add to <code>exact</code> splits the strata further.
 Here diagnosis and site together make 9 strata:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -378,11 +385,11 @@ the method also balances which values are missing. Here, 30 incomes and
 <span><span class="va">folds_na</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
 <span>  <span class="va">d_na</span>,</span>
 <span>  v <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
 <span>  exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span>,</span>
 <span>  na <span class="op">=</span> <span class="st">"include"</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in balanced_vfold_cv(d_na, v = 10, balance = c(age, income), exact = c(diagnosis, : 3 of 12 `exact` strata are missing from at least one set.</span></span>
+<span><span class="co">#&gt; Warning in balanced_vfold_cv(d_na, v = 10, balance = c(age, income, outcome), : 3 of 12 `exact` strata are missing from at least one set.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> A stratum with at least 10 rows is in every set.</span></span></code></pre></div>
 <p>Each column type is handled in its own way:</p>
 <ul>
@@ -424,25 +431,25 @@ values only. The energy distance uses all rows, encoded as above.</p>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> Fold02 income   (missing) smd        0     </span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> Fold02 site     (missing) smd        0.079<span style="text-decoration: underline;">7</span></span></span>
 <span><span class="va">na_check</span></span>
-<span><span class="co">#&gt; # Balance check: 10 splits, 4 variables</span></span>
+<span><span class="co">#&gt; # Balance check: 10 splits, 5 variables</span></span>
 <span><span class="co">#&gt; # 0 of 10 splits have a variable with |SMD| above chance (95%),</span></span>
-<span><span class="co">#&gt; # mean ratio to chance 0.218, mean energy distance 0.0613</span></span>
+<span><span class="co">#&gt; # mean ratio to chance 0.195, mean energy distance 0.0668</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; id      max |SMD|  variable           mean |SMD|  vs chance  over chance</span></span>
-<span><span class="co">#&gt; Fold01     0.119   diagnosis: mild        0.0538      0.238          0/4</span></span>
-<span><span class="co">#&gt; Fold02     0.104   diagnosis: severe      0.0525      0.232          0/4</span></span>
-<span><span class="co">#&gt; Fold03     0.104   diagnosis: severe      0.0502      0.222          0/4</span></span>
-<span><span class="co">#&gt; Fold04     0.115   diagnosis: severe      0.0531      0.235          0/4</span></span>
-<span><span class="co">#&gt; Fold05     0.115   diagnosis: severe      0.0494      0.218          0/4</span></span>
-<span><span class="co">#&gt; Fold06     0.115   diagnosis: severe      0.0494      0.218          0/4</span></span>
-<span><span class="co">#&gt; Fold07     0.0814  site: B                0.0358      0.158          0/4</span></span>
-<span><span class="co">#&gt; Fold08     0.104   diagnosis: severe      0.0507      0.224          0/4</span></span>
-<span><span class="co">#&gt; Fold09     0.137   site: A                0.0433      0.191          0/4</span></span>
-<span><span class="co">#&gt; Fold10     0.129   diagnosis: mild        0.0545      0.241          0/4</span></span>
+<span><span class="co">#&gt; Fold01     0.119   diagnosis: mild        0.0436      0.203          0/5</span></span>
+<span><span class="co">#&gt; Fold02     0.104   diagnosis: severe      0.0413      0.192          0/5</span></span>
+<span><span class="co">#&gt; Fold03     0.104   diagnosis: severe      0.0439      0.204          0/5</span></span>
+<span><span class="co">#&gt; Fold04     0.115   diagnosis: severe      0.0481      0.223          0/5</span></span>
+<span><span class="co">#&gt; Fold05     0.115   diagnosis: severe      0.0433      0.201          0/5</span></span>
+<span><span class="co">#&gt; Fold06     0.115   diagnosis: severe      0.0414      0.192          0/5</span></span>
+<span><span class="co">#&gt; Fold07     0.0814  site: B                0.0293      0.136          0/5</span></span>
+<span><span class="co">#&gt; Fold08     0.104   diagnosis: severe      0.0435      0.202          0/5</span></span>
+<span><span class="co">#&gt; Fold09     0.137   site: A                0.039       0.181          0/5</span></span>
+<span><span class="co">#&gt; Fold10     0.129   diagnosis: mild        0.0464      0.216          0/5</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # Not shown for lack of width: energy.</span></span>
 <span><span class="co">#&gt; # summary() gives this table as a tibble, and tibble::as_tibble() gives</span></span>
-<span><span class="co">#&gt; # all 190 rows.</span></span></code></pre></div>
+<span><span class="co">#&gt; # all 220 rows.</span></span></code></pre></div>
 <p>A column with no observed values is an error. A <code>group</code>
 column must not have missing values even with
 <code>na = "include"</code>, because rows with a missing ID could come
@@ -463,24 +470,25 @@ copy and the 0/1 column yourself and put both in
 <h2 id="a-full-tidymodels-workflow">A full tidymodels workflow<a class="anchor" aria-label="anchor" href="#a-full-tidymodels-workflow"></a>
 </h2>
 <p>Start with a balanced training/testing split, with the same columns
-as above. Then make balanced folds from the training set only, so the
-test set plays no part in tuning.</p>
+as above, outcome included. Then make balanced folds from the training
+set only, so the test set plays no part in tuning.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">split</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_initial_split.html">balanced_initial_split</a></span><span class="op">(</span></span>
 <span>  <span class="va">d</span>,</span>
 <span>  prop <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
 <span>  exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">train</span> <span class="op">&lt;-</span> <span class="fu">rsample</span><span class="fu">::</span><span class="fu"><a href="https://rsample.tidymodels.org/reference/initial_split.html" class="external-link">training</a></span><span class="op">(</span><span class="va">split</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">split</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # Balance check: 1 split, 4 variables</span></span>
-<span><span class="co">#&gt; # |SMD| above chance (95%) in 0 of 4 variables, ratio to chance 0.0659,</span></span>
-<span><span class="co">#&gt; # energy distance 0.0207</span></span>
+<span><span class="co">#&gt; # Balance check: 1 split, 5 variables</span></span>
+<span><span class="co">#&gt; # |SMD| above chance (95%) in 0 of 5 variables, ratio to chance 0.0576,</span></span>
+<span><span class="co">#&gt; # energy distance 0.0246</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; variable   level         SMD  chance 95%</span></span>
-<span><span class="co">#&gt; age                -0.000237       0.255</span></span>
-<span><span class="co">#&gt; income              0.00179        0.258</span></span>
+<span><span class="co">#&gt; age                -0.00144        0.255</span></span>
+<span><span class="co">#&gt; income              0.00167        0.258</span></span>
+<span><span class="co">#&gt; outcome             0.000796       0.267</span></span>
 <span><span class="co">#&gt; diagnosis  none    -0.00846        0.348</span></span>
 <span><span class="co">#&gt; diagnosis  mild     0.00927</span></span>
 <span><span class="co">#&gt; diagnosis  severe   0</span></span>
@@ -488,7 +496,7 @@ test set plays no part in tuning.</p>
 <span><span class="co">#&gt; site       B       -0.00923</span></span>
 <span><span class="co">#&gt; site       C       -0.0174</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; # tibble::as_tibble() gives all 17 rows.</span></span></code></pre></div>
+<span><span class="co">#&gt; # tibble::as_tibble() gives all 20 rows.</span></span></code></pre></div>
 <p>For a single split, the table shows the signed SMD of each variable
 and level, and what each variable’s largest SMD stayed under in 95% of
 random sets (<code>chance 95%</code>). The header gives the ratio to
@@ -502,7 +510,7 @@ tune.</p>
 <code class="sourceCode R"><span><span class="va">folds</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
 <span>  <span class="va">train</span>,</span>
 <span>  v <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
 <span>  exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p>Use <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> to see the SMD of every variable in every
@@ -512,12 +520,12 @@ went in 95% of random sets of the same sizes.</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot</a></span><span class="op">(</span><span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">folds</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="balancedsample_files/figure-html/plot-1.png" class="r-plt" alt="" width="672"></p>
-<p>The diagnosis levels sit farther from 0 than age and income, even
-though diagnosis is in <code>exact</code>, but they stay well inside the
-band. The counts are exact for each diagnosis and site combination. A
-fold can be one row off in each of the three sites, and these rows add
-up for the diagnosis as a whole. Rare levels show this most, because one
-row is a large share of a small level.</p>
+<p>The diagnosis levels sit farther from 0 than age, income, and the
+outcome, even though diagnosis is in <code>exact</code>, but they stay
+well inside the band. The counts are exact for each diagnosis and site
+combination. A fold can be one row off in each of the three sites, and
+these rows add up for the diagnosis as a whole. Rare levels show this
+most, because one row is a large share of a small level.</p>
 <p>The folds work with tune like any other <code>rset</code>, as long as
 balancedsample is attached with <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, as in the chunk
 below. tune finds the function that made the folds by its name, so it
@@ -544,9 +552,9 @@ tree:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 3 × 8</span></span></span>
 <span><span class="co">#&gt;   tree_depth min_n .metric .estimator  mean     n std_err .config        </span></span>
 <span><span class="co">#&gt;        <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>          6     2 rmse    standard    1.12     5  0.045<span style="text-decoration: underline;">7</span> pre0_mod3_post0</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>         12     9 rmse    standard    1.13     5  0.041<span style="text-decoration: underline;">7</span> pre0_mod5_post0</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>          9    24 rmse    standard    1.13     5  0.041<span style="text-decoration: underline;">6</span> pre0_mod4_post0</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>         15    32 rmse    standard    1.11     5  0.037<span style="text-decoration: underline;">2</span> pre0_mod6_post0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>          3    40 rmse    standard    1.12     5  0.044<span style="text-decoration: underline;">9</span> pre0_mod2_post0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>          9    24 rmse    standard    1.14     5  0.040<span style="text-decoration: underline;">3</span> pre0_mod4_post0</span></span></code></pre></div>
 <p>Finalize the workflow with the settings that had the lowest
 cross-validated RMSE. Then <code><a href="https://tune.tidymodels.org/reference/last_fit.html" class="external-link">last_fit()</a></code> fits it on the whole
 training set and evaluates it on the test set:</p>
@@ -557,8 +565,8 @@ training set and evaluates it on the test set:</p>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 2 × 4</span></span></span>
 <span><span class="co">#&gt;   .metric .estimator .estimate .config        </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>          </span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> rmse    standard       1.23  pre0_mod0_post0</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> rsq     standard       0.388 pre0_mod0_post0</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> rmse    standard       1.15  pre0_mod0_post0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> rsq     standard       0.468 pre0_mod0_post0</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="nested-cross-validation">Nested cross-validation<a class="anchor" aria-label="anchor" href="#nested-cross-validation"></a>
 </h3>
@@ -573,8 +581,16 @@ levels too.</p>
 <span></span>
 <span><span class="va">nested</span> <span class="op">&lt;-</span> <span class="fu">nested_resamples</span><span class="op">(</span></span>
 <span>  <span class="va">d</span>,</span>
-<span>  outside <span class="op">=</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span>v <span class="op">=</span> <span class="fl">5</span>, balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>, exact <span class="op">=</span> <span class="va">site</span><span class="op">)</span>,</span>
-<span>  inside <span class="op">=</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span>v <span class="op">=</span> <span class="fl">5</span>, balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>, exact <span class="op">=</span> <span class="va">site</span><span class="op">)</span></span>
+<span>  outside <span class="op">=</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
+<span>    v <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>    balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
+<span>    exact <span class="op">=</span> <span class="va">site</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  inside <span class="op">=</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
+<span>    v <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>    balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
+<span>    exact <span class="op">=</span> <span class="va">site</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">nested_res</span> <span class="op">&lt;-</span> <span class="fu">nested_tune_grid</span><span class="op">(</span><span class="va">wf</span>, <span class="va">nested</span>, grid <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://tune.tidymodels.org/reference/collect_predictions.html" class="external-link">collect_metrics</a></span><span class="op">(</span><span class="va">nested_res</span><span class="op">)</span></span></code></pre></div>
@@ -623,24 +639,27 @@ with a warning. It balances means only, and needs no extra package.</li>
 bins by rank, crosses them with the levels of the categorical columns,
 and stratifies at random on the result. Within each <code>exact</code>
 stratum, cells with fewer than 10% of all the rows are pooled. Crossed
-cells get small fast: here, with age and income in quartiles and 9
-<code>exact</code> strata, the largest cell has 8 rows and the cutoff is
-30, so every cell is pooled and the folds are random within the
-<code>exact</code> strata. It is a baseline that shows how crossed
-strata become sparse.</li>
+cells get small fast: here, with age, income, and the outcome in
+quartiles and 9 <code>exact</code> strata, the largest cell has 5 rows
+and the cutoff is 30, so every cell is pooled and the folds are random
+within the <code>exact</code> strata. It is a baseline that shows how
+crossed strata become sparse.</li>
 </ul>
 <p>This compares all four on the full data with 10 folds:</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"anticlust"</span>, <span class="st">"twinning"</span>, <span class="st">"rerandomize"</span>, <span class="st">"interaction"</span><span class="op">)</span></span>
 <span><span class="va">by_method</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">methods</span>, <span class="kw">function</span><span class="op">(</span><span class="va">m</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="co"># Twinning leaves the outcome out (see Choosing columns).</span></span>
+<span>  <span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"income"</span>, <span class="kw">if</span> <span class="op">(</span><span class="va">m</span> <span class="op">!=</span> <span class="st">"twinning"</span><span class="op">)</span> <span class="st">"outcome"</span><span class="op">)</span></span>
 <span>  <span class="va">f</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
 <span>    <span class="va">d</span>,</span>
 <span>    v <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>    balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>    balance <span class="op">=</span> <span class="fu">tidyselect</span><span class="fu">::</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">cols</span><span class="op">)</span>,</span>
 <span>    exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span>,</span>
 <span>    method <span class="op">=</span> <span class="va">m</span></span>
 <span>  <span class="op">)</span></span>
-<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">f</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="co"># The same columns for every method, outcome included.</span></span>
+<span>  <span class="va">s</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="../reference/balance_check.html">balance_check</a></span><span class="op">(</span><span class="va">f</span>, <span class="va">age</span>, <span class="va">income</span>, <span class="va">diagnosis</span>, <span class="va">site</span>, <span class="va">outcome</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>    method <span class="op">=</span> <span class="va">m</span>,</span>
 <span>    max_abs_smd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">max_abs_smd</span><span class="op">)</span>,</span>
@@ -648,12 +667,12 @@ strata become sparse.</li>
 <span>    mean_energy <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">s</span><span class="op">$</span><span class="va">energy</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : Twinning placed 40 of 300 rows at random, in `exact` strata with fewer than</span></span>
+<span><span class="co">#&gt; Warning in balanced_vfold_cv(d, v = 10, balance = tidyselect::all_of(cols), : Twinning placed 40 of 300 rows at random, in `exact` strata with fewer than</span></span>
 <span><span class="co">#&gt; 20 rows.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Those rows keep their exact counts but are not balanced on the `balance`</span></span>
 <span><span class="co">#&gt;   columns.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Use fewer `exact` columns, fewer sets, or another method.</span></span>
-<span><span class="co">#&gt; Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : 300 of 300 rows were in crossed cells with under 10% of the rows, and were</span></span>
+<span><span class="co">#&gt; Warning in balanced_vfold_cv(d, v = 10, balance = tidyselect::all_of(cols), : 300 of 300 rows were in crossed cells with under 10% of the rows, and were</span></span>
 <span><span class="co">#&gt; pooled.</span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Pooled rows are placed at random within their `exact` strata, so the split</span></span>
 <span><span class="co">#&gt;   is close to random on the `balance` columns.</span></span>
@@ -664,16 +683,16 @@ strata become sparse.</li>
 <span><span class="va">shown</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">shown</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="va">shown</span></span>
 <span><span class="co">#&gt;        method max_abs_smd mean_abs_smd mean_energy</span></span>
-<span><span class="co">#&gt; 1   anticlust       0.134        0.040       0.055</span></span>
-<span><span class="co">#&gt; 2    twinning       0.211        0.085       0.040</span></span>
-<span><span class="co">#&gt; 3 rerandomize       0.318        0.100       0.062</span></span>
-<span><span class="co">#&gt; 4 interaction       0.318        0.110       0.070</span></span></code></pre></div>
+<span><span class="co">#&gt; 1   anticlust       0.134        0.033       0.061</span></span>
+<span><span class="co">#&gt; 2    twinning       0.225        0.093       0.057</span></span>
+<span><span class="co">#&gt; 3 rerandomize       0.353        0.102       0.075</span></span>
+<span><span class="co">#&gt; 4 interaction       0.318        0.108       0.079</span></span></code></pre></div>
 <p>In this run, the smallest <code>max_abs_smd</code> came from
 anticlust (0.134), the smallest <code>mean_abs_smd</code> from anticlust
-(0.04), and the smallest <code>mean_energy</code> from twinning (0.04).
-These come from one run of each method on one data set, so they don’t
-show which method does best in general, and small differences may be
-noise.</p>
+(0.033), and the smallest <code>mean_energy</code> from twinning
+(0.057). These come from one run of each method on one data set, so they
+don’t show which method does best in general, and small differences may
+be noise.</p>
 <p>Start with anticlust, but watch its run time on large data. In one
 test on one computer, with 10 folds and four numeric variables, it took
 0.5 seconds for 1,000 rows, 3.7 seconds for 3,000 rows, 25 seconds for
@@ -702,20 +721,20 @@ works the same way in <code><a href="../reference/balanced_initial_split.html">b
 <span><span class="va">grouped</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/balanced_vfold_cv.html">balanced_vfold_cv</a></span><span class="op">(</span></span>
 <span>  <span class="va">long</span>,</span>
 <span>  v <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span><span class="op">)</span>,</span>
+<span>  balance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">age</span>, <span class="va">income</span>, <span class="va">outcome</span><span class="op">)</span>,</span>
 <span>  exact <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">diagnosis</span>, <span class="va">site</span><span class="op">)</span>,</span>
 <span>  group <span class="op">=</span> <span class="va">person</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">grouped</span></span>
 <span><span class="co">#&gt; # 5-fold balanced cross-validation (anticlust), balancing age, income,</span></span>
-<span><span class="co">#&gt; # stratified by diagnosis, site, grouped by person</span></span>
+<span><span class="co">#&gt; # outcome, stratified by diagnosis, site, grouped by person</span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 5 × 2</span></span></span>
 <span><span class="co">#&gt;   splits            id   </span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;list&gt;</span>            <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> <span style="color: #949494;">&lt;split [607/151]&gt;</span> Fold1</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> <span style="color: #949494;">&lt;split [606/152]&gt;</span> Fold2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> <span style="color: #949494;">&lt;split [606/152]&gt;</span> Fold3</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> <span style="color: #949494;">&lt;split [607/151]&gt;</span> Fold4</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> <span style="color: #949494;">&lt;split [607/151]&gt;</span> Fold3</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> <span style="color: #949494;">&lt;split [606/152]&gt;</span> Fold4</span></span>
 <span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> <span style="color: #949494;">&lt;split [606/152]&gt;</span> Fold5</span></span></code></pre></div>
 <p>The split sizes are numbers of rows. Each fold gets about the same
 number of people, so the number of rows per fold varies with how many

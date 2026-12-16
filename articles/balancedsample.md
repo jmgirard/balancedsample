@@ -66,13 +66,15 @@ sample itself, not from the folds (see the simulation below). In
 [Kohavi’s (1995)](https://www.ijcai.org/Proceedings/95-2/Papers/016.pdf)
 tests, folds stratified on the outcome class gave estimates with
 slightly less bias and variance than plain random folds. Folds that also
-matched on the predictors gave less biased estimates in some earlier
-tests ([Zeng and Martinez,
+matched on the predictors were reported to give less pessimistic
+estimates ([Zeng and Martinez,
 2000](https://doi.org/10.1080/095281300146272); [Diamantidis et al.,
-2000](https://doi.org/10.1016/S0004-3702%2899%2900094-6)). For a
-training/testing split, sets that each look like the whole data made
-poor test results less likely than random splits did ([Joseph and
-Vakayil, 2022](https://doi.org/10.1080/00401706.2021.1921037)).
+2000](https://doi.org/10.1016/S0004-3702%2899%2900094-6)), but those
+estimates were compared with each other, not with how the model did on
+new data. For a training/testing split, sets that each look like the
+whole data made poor test results less likely than random splits did
+([Joseph and Vakayil,
+2022](https://doi.org/10.1080/00401706.2021.1921037)).
 
 The gains are largest when the sets are small and, for a yes/no outcome,
 when each set has few events.
@@ -87,18 +89,21 @@ in `exact`) and with random folds. One set of balanced folds gave an
 estimate as steady as the average over 1.8 to 4.2 sets of random folds
 with about 5 rows per fold, 1.2 to 11 with 10 rows per fold (the high
 end with 5% events, under 1 event per fold), 1.0 to 3.1 with 30 rows per
-fold, and about 1 (no gain) with 100 rows per fold. The typical error
-against the model fit to all the data was at most about 9% smaller, for
-AUC with folds of 30 rows or fewer, and within 2% for the Brier score
-and RMSE. So balancing is worth most with small folds and rare events,
-and with folds of 100 rows or more it changes little. Balancing with 5
-folds instead of 10 brought no extra gain. For a single 80/20 split,
-fixing the outcome’s count in the test set (the outcome in `exact`) made
-the error of the Brier score 13% to 51% smaller with 5% or 20% events,
-and the error of AUC a little smaller (by a median 4%, with up to 300
-rows). Using cross-validation instead of a single split mattered more
-than how the split was made: a single split had a median 1.8 times the
-error of 10-fold cross-validation.
+fold, and about 1 (no gain) with 100 rows per fold. For AUC with 10 rows
+per fold or fewer, the typical error against the model fit to all the
+data was 2% to 8% smaller than with random folds. Stratifying on the
+outcome alone made it 6% to 12% smaller, so this gain came from the
+outcome’s exact counts, not from balancing the predictors. For the Brier
+score and RMSE, the typical error was within 2% of random folds’. So
+balancing is worth most with small folds and rare events, and with folds
+of 100 rows or more it changes little. Balancing with 5 folds instead of
+10 brought no extra gain. For a single 80/20 split, fixing the outcome’s
+count in the test set (the outcome in `exact`) made the typical error of
+the Brier score a median 35% smaller with 5% events and 27% smaller with
+20% events. With up to 300 rows, it made the typical error of AUC
+smaller in half of the settings, by a median 5.5%, and made little
+difference in the rest. For comparison, a single split had a median 1.9
+times the typical error of 10-fold cross-validation made the same way.
 
 Balanced folds also differ less from each other, so the standard error
 that tune reports for a metric tends to be smaller. That standard error
@@ -160,26 +165,26 @@ check:
 ``` r
 
 random_folds <- rsample::vfold_cv(d, v = 10, strata = diagnosis)
-random_check <- balance_check(random_folds, age, income, diagnosis, site)
+random_check <- balance_check(random_folds, age, income, diagnosis, site, outcome)
 random_check
-#> # Balance check: 10 splits, 4 variables
+#> # Balance check: 10 splits, 5 variables
 #> # 1 of 10 splits has a variable with |SMD| above chance (95%),
-#> # mean ratio to chance 0.672, mean energy distance 0.0945
+#> # mean ratio to chance 0.738, mean energy distance 0.106
 #> 
 #> id      max |SMD|  variable  mean |SMD|  vs chance  over chance  energy
-#> Fold01      0.41   income        0.198       1.09           1/4  0.137
-#> Fold02      0.282  income        0.101       0.552          0/4  0.0658
-#> Fold03      0.158  site: A       0.0704      0.385          0/4  0.0619
-#> Fold04      0.24   site: B       0.101       0.551          0/4  0.0826
-#> Fold05      0.201  age           0.132       0.673          0/4  0.0897
-#> Fold06      0.175  site: A       0.0951      0.485          0/4  0.0772
-#> Fold07      0.22   site: B       0.0885      0.453          0/4  0.097
-#> Fold08      0.372  site: C       0.182       0.932          0/4  0.129
-#> Fold09      0.405  site: B       0.233       1.19           0/4  0.142
-#> Fold10      0.163  age           0.0817      0.418          0/4  0.0639
+#> Fold01      0.41   income        0.216       1.22           1/5  0.161
+#> Fold02      0.282  income        0.1         0.566          0/5  0.0763
+#> Fold03      0.217  outcome       0.0997      0.563          0/5  0.0793
+#> Fold04      0.24   site: B       0.0864      0.488          0/5  0.0861
+#> Fold05      0.225  outcome       0.15        0.805          0/5  0.0966
+#> Fold06      0.175  site: A       0.0844      0.452          0/5  0.089
+#> Fold07      0.22   site: B       0.108       0.569          0/5  0.11
+#> Fold08      0.372  site: C       0.197       1.04           0/5  0.142
+#> Fold09      0.405  site: B       0.24        1.27           0/5  0.152
+#> Fold10      0.163  age           0.0768      0.407          0/5  0.068
 #> 
 #> # summary() gives this table as a tibble, and tibble::as_tibble() gives
-#> # all 170 rows.
+#> # all 200 rows.
 ```
 
 And here are balanced folds. `balance` lists the columns to make
@@ -193,50 +198,51 @@ needs no column list:
 folds <- balanced_vfold_cv(
   d,
   v = 10,
-  balance = c(age, income),
+  balance = c(age, income, outcome),
   exact = c(diagnosis, site)
 )
 balanced_check <- balance_check(folds)
 balanced_check
-#> # Balance check: 10 splits, 4 variables
+#> # Balance check: 10 splits, 5 variables
 #> # 0 of 10 splits have a variable with |SMD| above chance (95%),
-#> # mean ratio to chance 0.177, mean energy distance 0.0502
+#> # mean ratio to chance 0.158, mean energy distance 0.0585
 #> 
 #> id      max |SMD|  variable           mean |SMD|  vs chance  over chance
-#> Fold01     0.104   diagnosis: severe      0.0414      0.21           0/4
-#> Fold02     0.0545  site: A                0.0235      0.119          0/4
-#> Fold03     0.0496  site: B                0.0222      0.113          0/4
-#> Fold04     0.104   diagnosis: severe      0.0444      0.225          0/4
-#> Fold05     0.0496  site: B                0.0215      0.109          0/4
-#> Fold06     0.0496  site: B                0.0221      0.112          0/4
-#> Fold07     0.115   diagnosis: severe      0.0588      0.298          0/4
-#> Fold08     0.0496  site: B                0.0252      0.128          0/4
-#> Fold09     0.0496  site: B                0.0266      0.135          0/4
-#> Fold10     0.134   site: C                0.0636      0.322          0/4
+#> Fold01     0.104   diagnosis: severe      0.0339      0.181          0/5
+#> Fold02     0.0545  site: A                0.0215      0.114          0/5
+#> Fold03     0.0496  site: B                0.0189      0.101          0/5
+#> Fold04     0.104   diagnosis: severe      0.0369      0.196          0/5
+#> Fold05     0.0496  site: B                0.0191      0.102          0/5
+#> Fold06     0.0496  site: B                0.0197      0.105          0/5
+#> Fold07     0.115   diagnosis: severe      0.0475      0.253          0/5
+#> Fold08     0.0496  site: B                0.022       0.117          0/5
+#> Fold09     0.0496  site: B                0.0239      0.127          0/5
+#> Fold10     0.134   site: C                0.0539      0.287          0/5
 #> 
 #> # Not shown for lack of width: energy.
 #> # summary() gives this table as a tibble, and tibble::as_tibble() gives
-#> # all 170 rows.
+#> # all 200 rows.
 ```
 
 The largest absolute SMD in any fold fell from 0.41 to 0.13, the mean
-absolute SMD over folds fell from 0.128 to 0.035, the mean ratio to
-chance fell from 0.67 (under 1 already, because these folds are
-stratified on diagnosis) to 0.18, and the mean energy distance fell from
-0.095 to 0.05. With `by = "variable"`,
+absolute SMD over folds fell from 0.136 to 0.03, the mean ratio to
+chance fell from 0.74 (under 1 already, because these folds are
+stratified on diagnosis) to 0.16, and the mean energy distance fell from
+0.106 to 0.058. With `by = "variable"`,
 [`summary()`](https://rdrr.io/r/base/summary.html) shows where what is
 left comes from:
 
 ``` r
 
 summary(balanced_check, by = "variable")
-#> # A tibble: 4 × 8
+#> # A tibble: 5 × 8
 #>   variable  median_abs_smd max_abs_smd level id    n_over n_splits chance_q95
 #>   <chr>              <dbl>       <dbl> <chr> <chr>  <int>    <int>      <dbl>
-#> 1 age              0.00194     0.00906 NA    Fold…      0       10      0.360
-#> 2 income           0.00390     0.0147  NA    Fold…      0       10      0.399
-#> 3 diagnosis        0.0490      0.115   seve… Fold…      0       10      0.435
-#> 4 site             0.0496      0.134   C     Fold…      0       10      0.482
+#> 1 age              0.00312     0.0150  NA    Fold…      0       10      0.360
+#> 2 income           0.00395     0.0218  NA    Fold…      0       10      0.399
+#> 3 outcome          0.00425     0.00798 NA    Fold…      0       10      0.394
+#> 4 diagnosis        0.0490      0.115   seve… Fold…      0       10      0.435
+#> 5 site             0.0496      0.134   C     Fold…      0       10      0.482
 ```
 
 It is mostly in the category proportions of the `exact` columns. The
@@ -292,27 +298,28 @@ also works: it returns whole numbers, which `exact` treats as
 categories.
 
 What about the outcome? In rsample, `strata` is usually the outcome, so
-that every set has a similar mix of outcomes. You can do the same here.
-A numeric outcome can go in `balance`, next to the predictors, and a
-class outcome can go in `exact` if the class counts matter and every
-class has enough rows for every set. The outcome is used only to assign
-rows to sets, as with `strata`. With `method = "twinning"`, though,
-leave the outcome out of both. Twinning puts rows that are close on
-every column into different sets. With the outcome among those columns,
-each held-out row then has a training row much like it, outcome
-included. Models that predict from nearby rows, such as k-nearest
-neighbours, SVMs, and random forests, then score better than they will
-on new data. In simulations with 300 rows and 10 folds, a class outcome
-in `exact` raised the AUC of these models by about 0.01 to 0.04 over
-random folds, above their true AUC. anticlust doesn’t pair rows like
-this: with it, the outcome changed the AUC by less than 0.005. This
-assumes you have the outcome when you make the split. If the evaluation
-must hold out whole time periods or whole sites, split by those instead:
-put the site in `group`, or use rsample’s time-based splits. In this
-article, the outcome is left out. It depends on age, income, and
-diagnosis, so balancing those also balances the part of the outcome they
-explain. The rest is random noise, so the outcome itself can still
-differ between the sets.
+that every set has a similar mix of outcomes. Do the same here, with one
+exception below. A class outcome goes in `exact`, so that every set gets
+its share of each class. If a class has fewer rows than there are sets,
+some sets still go without it, and you get a warning. A numeric outcome
+goes in `balance`, next to the predictors, as in this article, or in
+`exact` as ranges made with [`cut()`](https://rdrr.io/r/base/cut.html);
+in simulations, the two did about equally well. Leaving the outcome out
+made AUC estimates less accurate in small samples. The outcome is used
+only to assign rows to sets, as with `strata`. The exception is
+`method = "twinning"`: leave the outcome out of both arguments. Twinning
+puts rows that are close on every column into different sets. With the
+outcome among those columns, each held-out row then has a training row
+much like it, outcome included. Models that predict from nearby rows,
+such as k-nearest neighbours, SVMs, and random forests, then score
+better than they will on new data. In simulations with 300 rows and 10
+folds, a class outcome in `exact` raised the AUC of these models by
+about 0.01 to 0.04 over random folds, above their true AUC. anticlust
+doesn’t pair rows like this: with it, the outcome changed the AUC by
+less than 0.005. This assumes you have the outcome when you make the
+split. If the evaluation must hold out whole time periods or whole
+sites, split by those instead: put the site in `group`, or use rsample’s
+time-based splits.
 
 Each column you add to `exact` splits the strata further. Here diagnosis
 and site together make 9 strata:
@@ -349,11 +356,11 @@ d_na$site[sample(n, 15)] <- NA
 folds_na <- balanced_vfold_cv(
   d_na,
   v = 10,
-  balance = c(age, income),
+  balance = c(age, income, outcome),
   exact = c(diagnosis, site),
   na = "include"
 )
-#> Warning in balanced_vfold_cv(d_na, v = 10, balance = c(age, income), exact = c(diagnosis, : 3 of 12 `exact` strata are missing from at least one set.
+#> Warning in balanced_vfold_cv(d_na, v = 10, balance = c(age, income, outcome), : 3 of 12 `exact` strata are missing from at least one set.
 #> ℹ A stratum with at least 10 rows is in every set.
 ```
 
@@ -399,25 +406,25 @@ head(na_rows[na_rows$level %in% "(missing)", ], 4)
 #> 3 Fold02 income   (missing) smd        0     
 #> 4 Fold02 site     (missing) smd        0.0797
 na_check
-#> # Balance check: 10 splits, 4 variables
+#> # Balance check: 10 splits, 5 variables
 #> # 0 of 10 splits have a variable with |SMD| above chance (95%),
-#> # mean ratio to chance 0.218, mean energy distance 0.0613
+#> # mean ratio to chance 0.195, mean energy distance 0.0668
 #> 
 #> id      max |SMD|  variable           mean |SMD|  vs chance  over chance
-#> Fold01     0.119   diagnosis: mild        0.0538      0.238          0/4
-#> Fold02     0.104   diagnosis: severe      0.0525      0.232          0/4
-#> Fold03     0.104   diagnosis: severe      0.0502      0.222          0/4
-#> Fold04     0.115   diagnosis: severe      0.0531      0.235          0/4
-#> Fold05     0.115   diagnosis: severe      0.0494      0.218          0/4
-#> Fold06     0.115   diagnosis: severe      0.0494      0.218          0/4
-#> Fold07     0.0814  site: B                0.0358      0.158          0/4
-#> Fold08     0.104   diagnosis: severe      0.0507      0.224          0/4
-#> Fold09     0.137   site: A                0.0433      0.191          0/4
-#> Fold10     0.129   diagnosis: mild        0.0545      0.241          0/4
+#> Fold01     0.119   diagnosis: mild        0.0436      0.203          0/5
+#> Fold02     0.104   diagnosis: severe      0.0413      0.192          0/5
+#> Fold03     0.104   diagnosis: severe      0.0439      0.204          0/5
+#> Fold04     0.115   diagnosis: severe      0.0481      0.223          0/5
+#> Fold05     0.115   diagnosis: severe      0.0433      0.201          0/5
+#> Fold06     0.115   diagnosis: severe      0.0414      0.192          0/5
+#> Fold07     0.0814  site: B                0.0293      0.136          0/5
+#> Fold08     0.104   diagnosis: severe      0.0435      0.202          0/5
+#> Fold09     0.137   site: A                0.039       0.181          0/5
+#> Fold10     0.129   diagnosis: mild        0.0464      0.216          0/5
 #> 
 #> # Not shown for lack of width: energy.
 #> # summary() gives this table as a tibble, and tibble::as_tibble() gives
-#> # all 190 rows.
+#> # all 220 rows.
 ```
 
 A column with no observed values is an error. A `group` column must not
@@ -440,26 +447,27 @@ copy and the 0/1 column yourself and put both in `balance`.
 ## A full tidymodels workflow
 
 Start with a balanced training/testing split, with the same columns as
-above. Then make balanced folds from the training set only, so the test
-set plays no part in tuning.
+above, outcome included. Then make balanced folds from the training set
+only, so the test set plays no part in tuning.
 
 ``` r
 
 split <- balanced_initial_split(
   d,
   prop = 0.8,
-  balance = c(age, income),
+  balance = c(age, income, outcome),
   exact = c(diagnosis, site)
 )
 train <- rsample::training(split)
 balance_check(split)
-#> # Balance check: 1 split, 4 variables
-#> # |SMD| above chance (95%) in 0 of 4 variables, ratio to chance 0.0659,
-#> # energy distance 0.0207
+#> # Balance check: 1 split, 5 variables
+#> # |SMD| above chance (95%) in 0 of 5 variables, ratio to chance 0.0576,
+#> # energy distance 0.0246
 #> 
 #> variable   level         SMD  chance 95%
-#> age                -0.000237       0.255
-#> income              0.00179        0.258
+#> age                -0.00144        0.255
+#> income              0.00167        0.258
+#> outcome             0.000796       0.267
 #> diagnosis  none    -0.00846        0.348
 #> diagnosis  mild     0.00927
 #> diagnosis  severe   0
@@ -467,7 +475,7 @@ balance_check(split)
 #> site       B       -0.00923
 #> site       C       -0.0174
 #> 
-#> # tibble::as_tibble() gives all 17 rows.
+#> # tibble::as_tibble() gives all 20 rows.
 ```
 
 For a single split, the table shows the signed SMD of each variable and
@@ -486,7 +494,7 @@ to get an `rset` for tune.
 folds <- balanced_vfold_cv(
   train,
   v = 5,
-  balance = c(age, income),
+  balance = c(age, income, outcome),
   exact = c(diagnosis, site)
 )
 ```
@@ -505,12 +513,12 @@ autoplot(balance_check(folds))
 
 ![](balancedsample_files/figure-html/plot-1.png)
 
-The diagnosis levels sit farther from 0 than age and income, even though
-diagnosis is in `exact`, but they stay well inside the band. The counts
-are exact for each diagnosis and site combination. A fold can be one row
-off in each of the three sites, and these rows add up for the diagnosis
-as a whole. Rare levels show this most, because one row is a large share
-of a small level.
+The diagnosis levels sit farther from 0 than age, income, and the
+outcome, even though diagnosis is in `exact`, but they stay well inside
+the band. The counts are exact for each diagnosis and site combination.
+A fold can be one row off in each of the three sites, and these rows add
+up for the diagnosis as a whole. Rare levels show this most, because one
+row is a large share of a small level.
 
 The folds work with tune like any other `rset`, as long as
 balancedsample is attached with
@@ -542,9 +550,9 @@ show_best(res, metric = "rmse", n = 3)
 #> # A tibble: 3 × 8
 #>   tree_depth min_n .metric .estimator  mean     n std_err .config        
 #>        <int> <int> <chr>   <chr>      <dbl> <int>   <dbl> <chr>          
-#> 1          6     2 rmse    standard    1.12     5  0.0457 pre0_mod3_post0
-#> 2         12     9 rmse    standard    1.13     5  0.0417 pre0_mod5_post0
-#> 3          9    24 rmse    standard    1.13     5  0.0416 pre0_mod4_post0
+#> 1         15    32 rmse    standard    1.11     5  0.0372 pre0_mod6_post0
+#> 2          3    40 rmse    standard    1.12     5  0.0449 pre0_mod2_post0
+#> 3          9    24 rmse    standard    1.14     5  0.0403 pre0_mod4_post0
 ```
 
 Finalize the workflow with the settings that had the lowest
@@ -560,8 +568,8 @@ collect_metrics(final_fit)
 #> # A tibble: 2 × 4
 #>   .metric .estimator .estimate .config        
 #>   <chr>   <chr>          <dbl> <chr>          
-#> 1 rmse    standard       1.23  pre0_mod0_post0
-#> 2 rsq     standard       0.388 pre0_mod0_post0
+#> 1 rmse    standard       1.15  pre0_mod0_post0
+#> 2 rsq     standard       0.468 pre0_mod0_post0
 ```
 
 ### Nested cross-validation
@@ -579,8 +587,16 @@ library(nestedtune)
 
 nested <- nested_resamples(
   d,
-  outside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site),
-  inside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site)
+  outside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  ),
+  inside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  )
 )
 nested_res <- nested_tune_grid(wf, nested, grid = 6)
 collect_metrics(nested_res)
@@ -626,10 +642,10 @@ They differ in how they make the sets similar on the `balance` columns:
   crosses them with the levels of the categorical columns, and
   stratifies at random on the result. Within each `exact` stratum, cells
   with fewer than 10% of all the rows are pooled. Crossed cells get
-  small fast: here, with age and income in quartiles and 9 `exact`
-  strata, the largest cell has 8 rows and the cutoff is 30, so every
-  cell is pooled and the folds are random within the `exact` strata. It
-  is a baseline that shows how crossed strata become sparse.
+  small fast: here, with age, income, and the outcome in quartiles and 9
+  `exact` strata, the largest cell has 5 rows and the cutoff is 30, so
+  every cell is pooled and the folds are random within the `exact`
+  strata. It is a baseline that shows how crossed strata become sparse.
 
 This compares all four on the full data with 10 folds:
 
@@ -637,14 +653,17 @@ This compares all four on the full data with 10 folds:
 
 methods <- c("anticlust", "twinning", "rerandomize", "interaction")
 by_method <- lapply(methods, function(m) {
+  # Twinning leaves the outcome out (see Choosing columns).
+  cols <- c("age", "income", if (m != "twinning") "outcome")
   f <- balanced_vfold_cv(
     d,
     v = 10,
-    balance = c(age, income),
+    balance = tidyselect::all_of(cols),
     exact = c(diagnosis, site),
     method = m
   )
-  s <- summary(balance_check(f))
+  # The same columns for every method, outcome included.
+  s <- summary(balance_check(f, age, income, diagnosis, site, outcome))
   data.frame(
     method = m,
     max_abs_smd = max(s$max_abs_smd),
@@ -652,12 +671,12 @@ by_method <- lapply(methods, function(m) {
     mean_energy = mean(s$energy)
   )
 })
-#> Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : Twinning placed 40 of 300 rows at random, in `exact` strata with fewer than
+#> Warning in balanced_vfold_cv(d, v = 10, balance = tidyselect::all_of(cols), : Twinning placed 40 of 300 rows at random, in `exact` strata with fewer than
 #> 20 rows.
 #> ℹ Those rows keep their exact counts but are not balanced on the `balance`
 #>   columns.
 #> ℹ Use fewer `exact` columns, fewer sets, or another method.
-#> Warning in balanced_vfold_cv(d, v = 10, balance = c(age, income), exact = c(diagnosis, : 300 of 300 rows were in crossed cells with under 10% of the rows, and were
+#> Warning in balanced_vfold_cv(d, v = 10, balance = tidyselect::all_of(cols), : 300 of 300 rows were in crossed cells with under 10% of the rows, and were
 #> pooled.
 #> ℹ Pooled rows are placed at random within their `exact` strata, so the split
 #>   is close to random on the `balance` columns.
@@ -668,15 +687,15 @@ shown <- by_method
 shown[-1] <- round(shown[-1], 3)
 shown
 #>        method max_abs_smd mean_abs_smd mean_energy
-#> 1   anticlust       0.134        0.040       0.055
-#> 2    twinning       0.211        0.085       0.040
-#> 3 rerandomize       0.318        0.100       0.062
-#> 4 interaction       0.318        0.110       0.070
+#> 1   anticlust       0.134        0.033       0.061
+#> 2    twinning       0.225        0.093       0.057
+#> 3 rerandomize       0.353        0.102       0.075
+#> 4 interaction       0.318        0.108       0.079
 ```
 
 In this run, the smallest `max_abs_smd` came from anticlust (0.134), the
-smallest `mean_abs_smd` from anticlust (0.04), and the smallest
-`mean_energy` from twinning (0.04). These come from one run of each
+smallest `mean_abs_smd` from anticlust (0.033), and the smallest
+`mean_energy` from twinning (0.057). These come from one run of each
 method on one data set, so they don’t show which method does best in
 general, and small differences may be noise.
 
@@ -709,20 +728,20 @@ long <- d[rep(seq_len(n), times = sample(1:4, n, replace = TRUE)), ]
 grouped <- balanced_vfold_cv(
   long,
   v = 5,
-  balance = c(age, income),
+  balance = c(age, income, outcome),
   exact = c(diagnosis, site),
   group = person
 )
 grouped
 #> # 5-fold balanced cross-validation (anticlust), balancing age, income,
-#> # stratified by diagnosis, site, grouped by person
+#> # outcome, stratified by diagnosis, site, grouped by person
 #> # A tibble: 5 × 2
 #>   splits            id   
 #>   <list>            <chr>
 #> 1 <split [607/151]> Fold1
 #> 2 <split [606/152]> Fold2
-#> 3 <split [606/152]> Fold3
-#> 4 <split [607/151]> Fold4
+#> 3 <split [607/151]> Fold3
+#> 4 <split [606/152]> Fold4
 #> 5 <split [606/152]> Fold5
 ```
 

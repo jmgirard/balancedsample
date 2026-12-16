@@ -9,9 +9,11 @@ rsample can stratify on one variable. If you need folds that match on
 age, income, and diagnosis together, rsample cannot do that. Folds that
 differ by chance on such variables make performance estimates depend on
 which folds were drawn (Moreno-Torres et al., 2012). Balanced folds give
-steadier estimates. In simulations they were also a little more accurate
-for AUC with small folds and rare events, and about as accurate
-otherwise. This matters most in small data and for rare levels.
+steadier estimates. In simulations, they were also a little more
+accurate than random folds for AUC in small samples, but no more
+accurate than stratifying on the outcome alone, and about as accurate as
+random folds for other metrics. This matters most in small data and for
+rare levels.
 
 balancedsample fills this gap with four methods:
 
@@ -70,7 +72,8 @@ head(sim_patients)
 makes folds that are similar on the columns in `balance`. Categorical
 columns in `exact` are stratified exactly: in each fold, the count of
 each level combination is as close to its proportional share as whole
-rows allow.
+rows allow. The outcome goes in too, as it would in `strata`: a numeric
+outcome in `balance`, as here, and a class outcome in `exact`.
 
 ``` r
 
@@ -78,12 +81,12 @@ set.seed(2026)
 folds <- balanced_vfold_cv(
   sim_patients,
   v = 5,
-  balance = c(age, income, diagnosis),
+  balance = c(age, income, diagnosis, outcome),
   exact = site
 )
 folds
 #> # 5-fold balanced cross-validation (anticlust), balancing age, income,
-#> # diagnosis, stratified by site
+#> # diagnosis, outcome, stratified by site
 #> # A tibble: 5 × 2
 #>   splits           id   
 #>   <list>           <chr>
@@ -107,35 +110,35 @@ folds with ordinary folds.
 ``` r
 
 balance_check(folds)
-#> # Balance check: 5 splits, 4 variables
+#> # Balance check: 5 splits, 5 variables
 #> # 0 of 5 splits have a variable with |SMD| above chance (95%),
-#> # mean ratio to chance 0.0791, mean energy distance 0.032
+#> # mean ratio to chance 0.075, mean energy distance 0.0363
 #> 
 #> id     max |SMD|  variable         mean |SMD|  vs chance  over chance  energy
-#> Fold1     0.0367  site: B             0.0126      0.0877          0/4  0.0341
-#> Fold2     0.026   site: C             0.00922     0.0643          0/4  0.0261
-#> Fold3     0.026   site: A             0.0091      0.0635          0/4  0.04
-#> Fold4     0.026   site: C             0.00992     0.0692          0/4  0.0291
-#> Fold5     0.0373  diagnosis: mild     0.0159      0.111           0/4  0.0306
+#> Fold1     0.0367  site: B             0.01        0.0727          0/5  0.0387
+#> Fold2     0.026   site: C             0.00949     0.0687          0/5  0.0318
+#> Fold3     0.026   site: A             0.00883     0.0639          0/5  0.0342
+#> Fold4     0.026   site: C             0.00854     0.0619          0/5  0.0363
+#> Fold5     0.0373  diagnosis: mild     0.0149      0.108           0/5  0.0405
 #> 
 #> # summary() gives this table as a tibble, and tibble::as_tibble() gives all
-#> # 85 rows.
+#> # 100 rows.
 
 random_folds <- rsample::vfold_cv(sim_patients, v = 5)
-balance_check(random_folds, age, income, diagnosis, site)
-#> # Balance check: 5 splits, 4 variables
-#> # 1 of 5 splits has a variable with |SMD| above chance (95%),
-#> # mean ratio to chance 1.09, mean energy distance 0.0768
+balance_check(random_folds, age, income, diagnosis, site, outcome)
+#> # Balance check: 5 splits, 5 variables
+#> # 2 of 5 splits have a variable with |SMD| above chance (95%),
+#> # mean ratio to chance 1.19, mean energy distance 0.0911
 #> 
 #> id     max |SMD|  variable         mean |SMD|  vs chance  over chance  energy
-#> Fold1      0.191  diagnosis: mild       0.117      0.838          0/4  0.0632
-#> Fold2      0.216  site: B               0.112      0.8            0/4  0.0754
-#> Fold3      0.273  income                0.206      1.47           0/4  0.0841
-#> Fold4      0.163  diagnosis: none       0.108      0.77           0/4  0.0638
-#> Fold5      0.353  age                   0.222      1.59           1/4  0.0976
+#> Fold1      0.191  diagnosis: mild       0.1        0.745          0/5  0.064
+#> Fold2      0.216  site: B               0.109      0.812          0/5  0.0783
+#> Fold3      0.445  outcome               0.254      1.88           1/5  0.13
+#> Fold4      0.163  diagnosis: none       0.097      0.721          0/5  0.0644
+#> Fold5      0.353  age                   0.238      1.77           2/5  0.119
 #> 
 #> # summary() gives this table as a tibble, and tibble::as_tibble() gives all
-#> # 85 rows.
+#> # 100 rows.
 ```
 
 The folds work with tune. Attach balancedsample with
@@ -157,8 +160,16 @@ library(nestedtune)
 
 nested <- nested_resamples(
   sim_patients,
-  outside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site),
-  inside = balanced_vfold_cv(v = 5, balance = c(age, income), exact = site)
+  outside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  ),
+  inside = balanced_vfold_cv(
+    v = 5,
+    balance = c(age, income, outcome),
+    exact = site
+  )
 )
 ```
 
