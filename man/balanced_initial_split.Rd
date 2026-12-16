@@ -42,9 +42,10 @@ rsample, but it takes several columns and its counts are exact. Numeric
 columns with whole-number values are treated as categories. Put
 continuous columns in \code{balance}, or use \code{\link[=cut]{cut()}} to make a factor if you
 need exact counts within ranges. A stratum whose share of the smallest
-set is under one row (or group) can be missing from some sets. If more
-than half of the strata are missing from at least one set, you get a
-warning.}
+set is under one row (or group) can be missing from some sets. If any
+stratum is missing from at least one set, you get a warning. With a class
+outcome in \code{exact}, this is the warning that some sets have no rows of a
+class, so metrics such as ROC AUC can't be computed for them.}
 
 \item{group}{<\code{\link[tidyselect:language]{tidy-select}}> One column with group
 IDs. All rows of a group go to the same set. See Details.}
@@ -74,7 +75,7 @@ and \code{\link[rsample:testing]{rsample::testing()}} to get the two data sets.
 The methods, options, and group handling are the same as for
 \code{\link[=balanced_vfold_cv]{balanced_vfold_cv()}}. With \code{method = "twinning"}, the split uses
 \code{\link[twinning:twin]{twinning::twin()}}, and the options are \code{leaf_size} only. Strata with
-fewer than \code{2 * r} rows (or groups) are split at random.
+fewer than \code{2 * r} rows (or groups) are split at random, with a warning.
 
 If a workflow has a postprocessor that must be trained, \code{\link[tune:last_fit]{tune::last_fit()}}
 splits the training set again with \code{balanced_initial_split()}, using the

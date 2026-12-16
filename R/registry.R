@@ -136,7 +136,9 @@ assign_balanced <- function(
     }
   }
 
+  note <- attr(out, "fallback")
   out <- as.integer(out)
+  attr(out, "fallback") <- note
   if (length(out) != nrow(prep$x) || anyNA(out) || any(out < 1L | out > k)) {
     cli::cli_abort(
       "Internal error: method {.val {entry$name}} returned invalid labels.",

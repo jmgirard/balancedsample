@@ -22,9 +22,10 @@
 #'   columns with whole-number values are treated as categories. Put
 #'   continuous columns in `balance`, or use [cut()] to make a factor if you
 #'   need exact counts within ranges. A stratum whose share of the smallest
-#'   set is under one row (or group) can be missing from some sets. If more
-#'   than half of the strata are missing from at least one set, you get a
-#'   warning.
+#'   set is under one row (or group) can be missing from some sets. If any
+#'   stratum is missing from at least one set, you get a warning. With a class
+#'   outcome in `exact`, this is the warning that some sets have no rows of a
+#'   class, so metrics such as ROC AUC can't be computed for them.
 #' @param group <[`tidy-select`][tidyselect::language]> One column with group
 #'   IDs. All rows of a group go to the same set. See Details.
 #' @param method The balancing method: `"anticlust"`, `"twinning"`,
@@ -59,11 +60,16 @@
 #'   [twinning::twin()] for `v = 2` with strategy 1 or 2, which then give the
 #'   same result. Options are `strategy` (1, 2, or 3; strategy 2 needs `v` to
 #'   be a power of 2) and `leaf_size`. Strata with fewer than `2 * v` rows
-#'   (or groups) are assigned at random. The twinning package is required.
+#'   (or groups) are assigned at random, with a warning that says how many
+#'   rows (or groups) were. The twinning package is required.
 #'   Leave the outcome out of `balance` and `exact` with this method. Each
 #'   held-out row then has a close twin in the training rows, outcome
 #'   included, so models that predict from nearby rows, such as k-nearest
-#'   neighbours, look better than they are.
+#'   neighbours, look better than they are. For the same reason, rows that
+#'   repeat one another, such as several visits of one person, end up on both
+#'   sides of the split; put the person in `group`. Without `group`, you get
+#'   a warning when rows are exact copies of each other on the `balance`
+#'   columns.
 #' * `"rerandomize"` draws stratified random splits and keeps the first one
 #'   whose Mahalanobis imbalance is under a threshold (Morgan and Rubin,
 #'   2012). For folds, the imbalance is the largest over the "one fold versus
@@ -81,6 +87,8 @@
 #'   bins, and stratifies at random. It is a baseline that shows how crossed
 #'   strata become sparse. Options are `n_bins` (default 4) and `pool`
 #'   (default 0.1): cells with less than this fraction of the rows are pooled.
+#'   If more than half of the rows are pooled, you get a warning, because
+#'   the split is then close to random on the `balance` columns.
 #'
 #' The method balances the columns left after standardizing: constant columns
 #' are dropped, and with `group`, so are columns whose group means are all
@@ -242,6 +250,7 @@ balanced_vfold_cv <- function(
     a <- assign_balanced(prep, props, entry, options, call = call)
     if (r == 1) {
       warn_sparse_strata(prep, a, v, call = call)
+      warn_method_notes(prep, a, entry, call = call)
     }
     for (k in seq_len(v)) {
       splits[[(r - 1) * v + k]] <- rsample::make_splits(

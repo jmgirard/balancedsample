@@ -42,9 +42,10 @@ rsample, but it takes several columns and its counts are exact. Numeric
 columns with whole-number values are treated as categories. Put
 continuous columns in \code{balance}, or use \code{\link[=cut]{cut()}} to make a factor if you
 need exact counts within ranges. A stratum whose share of the smallest
-set is under one row (or group) can be missing from some sets. If more
-than half of the strata are missing from at least one set, you get a
-warning.}
+set is under one row (or group) can be missing from some sets. If any
+stratum is missing from at least one set, you get a warning. With a class
+outcome in \code{exact}, this is the warning that some sets have no rows of a
+class, so metrics such as ROC AUC can't be computed for them.}
 
 \item{group}{<\code{\link[tidyselect:language]{tidy-select}}> One column with group
 IDs. All rows of a group go to the same set. See Details.}
@@ -81,7 +82,8 @@ The methods, options, and group handling are the same as for
 \code{\link[=balanced_vfold_cv]{balanced_vfold_cv()}}. With \code{method = "twinning"}, the data are split
 into \code{m} similar parts with \code{\link[twinning:multiplet]{twinning::multiplet()}}, and each set gets a
 whole number of parts. \code{strategy} 2 needs \code{m} to be a power of 2. Strata
-with fewer than \code{2 * m} rows (or groups) are split at random.
+with fewer than \code{2 * m} rows (or groups) are split at random, with a
+warning.
 }
 \section{Use with tune}{
 \code{\link[rsample:validation_set]{rsample::validation_set()}} turns the split into an \code{rset} for

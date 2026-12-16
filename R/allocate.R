@@ -181,7 +181,9 @@ stratified_random <- function(sizes, strata = NULL, fine = NULL) {
 
 # Run `fun(x, sizes)` inside each exact stratum, using the exact counts from
 # allocate_strata(). Strata that are too small for the method get a random
-# assignment. Without exact strata, all rows form one stratum.
+# assignment, and the number of rows placed that way is kept in the
+# "fallback" attribute (see method_note()). Without exact strata, all rows
+# form one stratum.
 within_strata <- function(x, sizes, exact, fun, min_rows = 1L) {
   if (is.null(exact)) {
     exact <- factor(rep.int(1L, nrow(x)))
@@ -190,16 +192,27 @@ within_strata <- function(x, sizes, exact, fun, min_rows = 1L) {
   counts <- allocate_strata(exact, sizes)
   lv <- as.integer(exact)
   out <- integer(nrow(x))
+  n_random <- 0L
   for (j in seq_len(nrow(counts))) {
     idx <- which(lv == j)
     sz <- counts[j, ]
     if (length(idx) < min_rows || any(sz == 0)) {
       out[idx] <- shuffle(rep.int(seq_along(sz), sz))
+      n_random <- n_random + length(idx)
     } else {
       out[idx] <- fun(x[idx, , drop = FALSE], sz)
     }
   }
-  out
+  method_note(out, "small_strata", n_random, nrow(x), min_rows = min_rows)
+}
+
+# Attach to a method's labels a note of how many units a fallback handled:
+# rows (or groups) that twinning placed at random because their stratum was
+# too small, or that interaction pooled because their cell was too small.
+# warn_method_notes() reads it once per call.
+method_note <- function(labels, kind, n, total, ...) {
+  attr(labels, "fallback") <- list(kind = kind, n = n, total = total, ...)
+  labels
 }
 
 # Move random rows from sets that are too large to sets that are too small.

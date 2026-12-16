@@ -78,3 +78,21 @@ max_abs_smd <- function(rset, ...) {
   bc <- balance_check(rset, ...)
   max(abs(bc$value[bc$statistic == "smd"]))
 }
+
+# The interaction method pools most cells of these small test data, and
+# twinning places small strata at random; each warns about it. Tests of other
+# behavior muffle those warnings, which have tests of their own. With
+# `sparse = TRUE`, the warning about missing exact strata is muffled too.
+muffle_method_notes <- function(expr, sparse = FALSE) {
+  classes <- c(
+    "balancedsample_pooled_cells",
+    "balancedsample_twinning_random",
+    if (sparse) "balancedsample_sparse_strata"
+  )
+  withCallingHandlers(
+    expr,
+    warning = function(w) {
+      if (inherits(w, classes)) invokeRestart("muffleWarning")
+    }
+  )
+}

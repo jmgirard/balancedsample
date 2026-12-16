@@ -108,7 +108,7 @@ test_that("calibration splits of an initial split use the same prop", {
   # The inner split is balanced_initial_split() on the training set, with the
   # outer split's arguments. These differ from the defaults and from the
   # fold test above, so each argument has to be passed on.
-  split <- balanced_initial_split(
+  split <- muffle_method_notes(balanced_initial_split(
     d,
     prop = 2 / 3,
     balance = c(x1, cat),
@@ -116,11 +116,11 @@ test_that("calibration splits of an initial split use the same prop", {
     group = id,
     method = "interaction",
     options = list(n_bins = 3)
-  )
+  ))
   set.seed(40)
-  cal <- rsample::internal_calibration_split(split, split_args = list())
+  cal <- muffle_method_notes(rsample::internal_calibration_split(split, split_args = list()))
   set.seed(40)
-  direct <- balanced_initial_split(
+  direct <- muffle_method_notes(balanced_initial_split(
     rsample::training(split),
     prop = 2 / 3,
     balance = c(x1, cat),
@@ -128,7 +128,7 @@ test_that("calibration splits of an initial split use the same prop", {
     group = id,
     method = "interaction",
     options = list(n_bins = 3)
-  )
+  ))
   expect_identical(cal$in_id, direct$in_id)
   args <- c("prop", "balance", "exact", "group", "method", "options")
   expect_identical(attributes(cal)[args], attributes(direct)[args])
