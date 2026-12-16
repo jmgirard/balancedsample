@@ -118,7 +118,10 @@ test_that("calibration splits of an initial split use the same prop", {
     options = list(n_bins = 3)
   ))
   set.seed(40)
-  cal <- muffle_method_notes(rsample::internal_calibration_split(split, split_args = list()))
+  cal <- muffle_method_notes(rsample::internal_calibration_split(
+    split,
+    split_args = list()
+  ))
   set.seed(40)
   direct <- muffle_method_notes(balanced_initial_split(
     rsample::training(split),

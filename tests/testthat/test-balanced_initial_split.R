@@ -121,11 +121,11 @@ test_that("twinning splits with a very large r fall back to random", {
   set.seed(5)
   expect_warning(
     s <- balanced_initial_split(
-    d,
-    prop = 1 / 2^32,
-    balance = x1,
-    method = "twinning"
-  ),
+      d,
+      prop = 1 / 2^32,
+      balance = x1,
+      method = "twinning"
+    ),
     class = "balancedsample_twinning_random"
   )
   expect_equal(nrow(rsample::training(s)), 1)

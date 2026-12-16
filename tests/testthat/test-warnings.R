@@ -67,7 +67,12 @@ test_that("interaction warns when most rows are pooled", {
   set.seed(1)
   # 4 bins of 3 columns give 64 cells for 200 rows, all under 20 rows.
   expect_warning(
-    balanced_vfold_cv(d, v = 5, balance = c(x1, x2, x3), method = "interaction"),
+    balanced_vfold_cv(
+      d,
+      v = 5,
+      balance = c(x1, x2, x3),
+      method = "interaction"
+    ),
     "200 of 200 rows",
     class = "balancedsample_pooled_cells"
   )

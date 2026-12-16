@@ -107,13 +107,16 @@ test_that("missing exact values are their own level in every combination", {
   d$site2 <- d$site
   d$site2[1:12] <- NA
   set.seed(4)
-  folds <- muffle_method_notes(balanced_vfold_cv(
-    d,
-    v = 3,
-    balance = x2,
-    exact = c(sex, site2),
-    na = "include"
-  ), sparse = TRUE)
+  folds <- muffle_method_notes(
+    balanced_vfold_cv(
+      d,
+      v = 3,
+      balance = x2,
+      exact = c(sex, site2),
+      na = "include"
+    ),
+    sparse = TRUE
+  )
   cell <- interaction(
     addNA(factor(d$sex)),
     addNA(factor(d$site2)),
@@ -130,7 +133,10 @@ test_that("missing exact values are their own level in every combination", {
   d$wave <- rep(1:4, length.out = nrow(d))
   d$wave[5] <- NA
   expect_no_error(
-    muffle_method_notes(balanced_vfold_cv(d, v = 3, balance = x2, exact = wave, na = "include"), sparse = TRUE)
+    muffle_method_notes(
+      balanced_vfold_cv(d, v = 3, balance = x2, exact = wave, na = "include"),
+      sparse = TRUE
+    )
   )
   d$wave[6] <- Inf
   expect_snapshot(

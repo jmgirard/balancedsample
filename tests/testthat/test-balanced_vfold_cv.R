@@ -2,7 +2,12 @@ test_that("folds are rsample objects with the right sizes", {
   d <- sim_data()
   for (m in available_methods()) {
     set.seed(1)
-    folds <- muffle_method_notes(balanced_vfold_cv(d, v = 7, balance = c(x1, x2, cat), method = m))
+    folds <- muffle_method_notes(balanced_vfold_cv(
+      d,
+      v = 7,
+      balance = c(x1, x2, cat),
+      method = m
+    ))
     expect_s3_class(folds, c("balanced_vfold_cv", "rset"))
     expect_equal(nrow(folds), 7)
     expect_equal(folds$id, sprintf("Fold%d", 1:7))
@@ -349,11 +354,11 @@ test_that("twinning falls back to random folds for small data", {
   set.seed(1)
   expect_warning(
     folds <- balanced_vfold_cv(
-    data.frame(x = 1:5),
-    3,
-    balance = x,
-    method = "twinning"
-  ),
+      data.frame(x = 1:5),
+      3,
+      balance = x,
+      method = "twinning"
+    ),
     class = "balancedsample_twinning_random"
   )
   expect_true(assessed_once(folds, 5))
@@ -464,9 +469,19 @@ test_that("results are reproducible with a seed", {
   d <- sim_data()
   for (m in available_methods()) {
     set.seed(10)
-    a <- muffle_method_notes(balanced_vfold_cv(d, v = 4, balance = c(x1, x2), method = m))
+    a <- muffle_method_notes(balanced_vfold_cv(
+      d,
+      v = 4,
+      balance = c(x1, x2),
+      method = m
+    ))
     set.seed(10)
-    b <- muffle_method_notes(balanced_vfold_cv(d, v = 4, balance = c(x1, x2), method = m))
+    b <- muffle_method_notes(balanced_vfold_cv(
+      d,
+      v = 4,
+      balance = c(x1, x2),
+      method = m
+    ))
     expect_identical(
       lapply(a$splits, rsample::complement),
       lapply(b$splits, rsample::complement),
