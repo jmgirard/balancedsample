@@ -428,7 +428,13 @@ method_interaction <- function(
   })
   fine <- combine_levels(bins)
   fine <- pool_strata(fine, exact, min_size = pool * nrow(x_scaled))
-  stratified_random(sizes, exact, fine)
+  method_note(
+    stratified_random(sizes, exact, fine),
+    "pooled_cells",
+    attr(fine, "n_pooled"),
+    nrow(x_scaled),
+    pool = pool
+  )
 }
 
 # Quantile bins from ranks. Tied values share a rank, so they stay in one
@@ -448,7 +454,9 @@ pool_strata <- function(fine, exact, min_size) {
   tab <- table(key)
   small <- key %in% names(tab)[tab < min_size]
   key[small] <- paste0(prefix[pmin(length(prefix), which(small))], ".pooled")
-  factor(key)
+  out <- factor(key)
+  attr(out, "n_pooled") <- sum(small)
+  out
 }
 
 # option helpers ---------------------------------------------------------------

@@ -40,9 +40,10 @@ rsample, but it takes several columns and its counts are exact. Numeric
 columns with whole-number values are treated as categories. Put
 continuous columns in \code{balance}, or use \code{\link[=cut]{cut()}} to make a factor if you
 need exact counts within ranges. A stratum whose share of the smallest
-set is under one row (or group) can be missing from some sets. If more
-than half of the strata are missing from at least one set, you get a
-warning.}
+set is under one row (or group) can be missing from some sets. If any
+stratum is missing from at least one set, you get a warning. With a class
+outcome in \code{exact}, this is the warning that some sets have no rows of a
+class, so metrics such as ROC AUC can't be computed for them.}
 
 \item{group}{<\code{\link[tidyselect:language]{tidy-select}}> One column with group
 IDs. All rows of a group go to the same set. See Details.}
@@ -92,11 +93,16 @@ result is kept.
 \code{\link[twinning:twin]{twinning::twin()}} for \code{v = 2} with strategy 1 or 2, which then give the
 same result. Options are \code{strategy} (1, 2, or 3; strategy 2 needs \code{v} to
 be a power of 2) and \code{leaf_size}. Strata with fewer than \code{2 * v} rows
-(or groups) are assigned at random. The twinning package is required.
+(or groups) are assigned at random, with a warning that says how many
+rows (or groups) were. The twinning package is required.
 Leave the outcome out of \code{balance} and \code{exact} with this method. Each
 held-out row then has a close twin in the training rows, outcome
 included, so models that predict from nearby rows, such as k-nearest
-neighbours, look better than they are.
+neighbours, look better than they are. For the same reason, rows that
+repeat one another, such as several visits of one person, end up on both
+sides of the split; put the person in \code{group}. Without \code{group}, you get
+a warning when rows are exact copies of each other on the \code{balance}
+columns.
 \item \code{"rerandomize"} draws stratified random splits and keeps the first one
 whose Mahalanobis imbalance is under a threshold (Morgan and Rubin,
 2012). For folds, the imbalance is the largest over the "one fold versus
@@ -114,6 +120,8 @@ with a warning.
 bins, and stratifies at random. It is a baseline that shows how crossed
 strata become sparse. Options are \code{n_bins} (default 4) and \code{pool}
 (default 0.1): cells with less than this fraction of the rows are pooled.
+If more than half of the rows are pooled, you get a warning, because
+the split is then close to random on the \code{balance} columns.
 }
 
 The method balances the columns left after standardizing: constant columns

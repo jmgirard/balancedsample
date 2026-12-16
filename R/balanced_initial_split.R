@@ -16,7 +16,7 @@
 #' The methods, options, and group handling are the same as for
 #' [balanced_vfold_cv()]. With `method = "twinning"`, the split uses
 #' [twinning::twin()], and the options are `leaf_size` only. Strata with
-#' fewer than `2 * r` rows (or groups) are split at random.
+#' fewer than `2 * r` rows (or groups) are split at random, with a warning.
 #'
 #' If a workflow has a postprocessor that must be trained, [tune::last_fit()]
 #' splits the training set again with `balanced_initial_split()`, using the
@@ -98,6 +98,7 @@ balanced_initial_split <- function(
   }
   a <- assign_balanced(prep, props, entry, method_options, call = call)
   warn_sparse_strata(prep, a, length(props), call = call)
+  warn_method_notes(prep, a, entry, call = call)
   res <- rsample::make_splits(
     list(analysis = which(a == 1L), assessment = which(a == 2L)),
     data = data,

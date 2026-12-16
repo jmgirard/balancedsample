@@ -353,7 +353,78 @@ assign_grouped <- function(
 
   sizes_g <- sizes_from_props(n_grp, props)
   out_g <- assign_fun(xg, sizes_g, exact_g)
-  out_g[g]
+  out <- out_g[g]
+  # The note counts groups, not rows.
+  attr(out, "fallback") <- attr(out_g, "fallback")
+  out
+}
+
+# Warn, once per call, when a method's fallback did much of the work (see
+# method_note()), and when twinning gets rows that repeat one another.
+warn_method_notes <- function(prep, labels, entry, call = rlang::caller_env()) {
+  unit <- if (is.null(prep$group)) "rows" else "groups"
+  note <- attr(labels, "fallback")
+  if (!is.null(note) && note$n > 0) {
+    n <- note$n
+    total <- note$total
+    if (note$kind == "small_strata") {
+      min_rows <- note$min_rows
+      cli::cli_warn(
+        c(
+          "Twinning placed {n} of {total} {unit} at random, in {.arg exact} strata with fewer than {min_rows} {unit}.",
+          i = "Those {unit} keep their exact counts but are not balanced on the {.arg balance} columns.",
+          i = "Use fewer {.arg exact} columns, fewer sets, or another method."
+        ),
+        class = "balancedsample_twinning_random",
+        call = call
+      )
+    } else if (note$kind == "pooled_cells" && n > total / 2) {
+      pct <- note$pool * 100
+      cli::cli_warn(
+        c(
+          "{n} of {total} {unit} were in crossed cells with under {pct}% of the {unit}, and were pooled.",
+          i = "Pooled {unit} are placed at random within their {.arg exact} strata, so the split is close to random on the {.arg balance} columns.",
+          i = "Use fewer {.arg balance} columns, or fewer bins with {.code options = list(n_bins = 2)}."
+        ),
+        class = "balancedsample_pooled_cells",
+        call = call
+      )
+    }
+  }
+  if (identical(entry$name, "twinning") && is.null(prep$group)) {
+    warn_repeated_rows(prep$x, call = call)
+  }
+  invisible()
+}
+
+# Twinning sends the closest rows to different sets. Rows that repeat one
+# another, such as several visits of one person, then land on both sides of
+# the split, and the estimate is too optimistic. Rows can tie by chance on
+# one column, or on columns with few values, so this looks only when at least
+# two columns each take more distinct values than half the number of rows.
+# It finds exact copies, not near ones.
+warn_repeated_rows <- function(x, call = rlang::caller_env()) {
+  if (ncol(x) == 0 || nrow(x) < 2) {
+    return(invisible())
+  }
+  n_distinct <- apply(x, 2, function(z) length(unique(z)))
+  if (sum(n_distinct > nrow(x) / 2) < 2) {
+    return(invisible())
+  }
+  n <- sum(duplicated(x) | duplicated(x, fromLast = TRUE))
+  if (n == 0) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{n} rows have the same values as another row on every {.arg balance} column.",
+      i = "Twinning sends the closest rows to different sets, so copies of one case end up on both sides of the split, and the estimate is too optimistic.",
+      i = "If rows share a person, site, or other unit, put that column in {.arg group}."
+    ),
+    class = "balancedsample_repeated_rows",
+    call = call
+  )
+  invisible()
 }
 
 # Rounding error for values up to `size` in absolute value.
@@ -361,9 +432,11 @@ near_zero <- function(size) {
   64 * .Machine$double.eps * size
 }
 
-# Warn when more than half of the `exact` strata are missing from at least
-# one set of the assignment `labels`. Strata are counted in groups with
-# `group`. A stratum with at least n / (size of the smallest set) units has a
+# Warn when any `exact` stratum is missing from at least one set of the
+# assignment `labels`. One missing stratum is enough to warn about: with a
+# class outcome in `exact`, a sample with fewer events than folds has a fold
+# with no events, and a metric such as ROC AUC cannot be computed there.
+# Strata are counted in groups with `group`. A stratum with at least n / (size of the smallest set) units has a
 # share of one or more in every set, so the exact counts put it in every set.
 # Smaller strata can be in every set too, so the message gives this count as
 # enough, not as needed.
@@ -381,7 +454,7 @@ warn_sparse_strata <- function(prep, labels, k, call = rlang::caller_env()) {
   }
   n_sets <- tapply(labels, strata, function(z) length(unique(z)))
   short <- sum(n_sets < k)
-  if (short <= length(n_sets) / 2) {
+  if (short == 0) {
     return(invisible())
   }
   needed <- ceiling(length(labels) / min(tabulate(labels, k)) - 1e-9)

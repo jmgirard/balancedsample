@@ -23,7 +23,8 @@
 #' [balanced_vfold_cv()]. With `method = "twinning"`, the data are split
 #' into `m` similar parts with [twinning::multiplet()], and each set gets a
 #' whole number of parts. `strategy` 2 needs `m` to be a power of 2. Strata
-#' with fewer than `2 * m` rows (or groups) are split at random.
+#' with fewer than `2 * m` rows (or groups) are split at random, with a
+#' warning.
 #'
 #' # Use with tune
 #'
@@ -123,6 +124,7 @@ balanced_initial_validation_split <- function(
   }
   a <- assign_balanced(prep, props, entry, method_options, call = call)
   warn_sparse_strata(prep, a, length(props), call = call)
+  warn_method_notes(prep, a, entry, call = call)
   res <- list(
     data = data,
     train_id = which(a == 1L),
